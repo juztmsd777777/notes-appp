@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Notes</title>
+
+    <!-- Bootstrap CSS -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#">
+                📝 My Notes
+            </a>
+        </div>
+    </nav>
+
+
+    <!-- Main Content -->
+    <div class="container mt-5">
+
+        <!-- Heading -->
+        <div class="mb-4">
+            <h1>My Notes</h1>
+            <p class="text-muted">
+                Create and manage your notes
+            </p>
+        </div>
+
+
+        <!-- Add Note Form -->
+        <div class="card shadow-sm mb-5">
+
+            <div class="card-body">
+
+                <h4 class="card-title mb-4">
+                    Add New Note
+                </h4>
+
+                <form id="noteForm">
+
+                    <!-- Title -->
+                    <div class="mb-3">
+                        <label for="title" class="form-label">
+                            Note Title
+                        </label>
+
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="title"
+                            placeholder="Enter note title"
+                            required>
+                    </div>
+
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label for="description" id="desc" class="form-label">
+                            Description
+                        </label>
+
+                        <textarea
+                            class="form-control"
+                            id="description"
+                            rows="4"
+                            placeholder="Write your note..."
+                            required></textarea>
+                    </div>
+
+
+                    <!-- Button -->
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        onclick="addnote()">
+                        Add Note
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+
+        <!-- Notes Section -->
+        <div class="row g-4" id="notesContainer">
+        </div>
+
+    </div>
+
+
+    <!-- Bootstrap JS -->
+    <script>
+        async function addnote(){
+            const title = document.getElementById("title").value;
+            const description = document.getElementById("description").value;
+            
+            try {
+                const response = await fetch("http://localhost:3000/notes", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        description: description
+                    })
+                });
+                 
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById("noteForm").reset();
+                    await getNotes();
+    
+                } else {
+                    alert("Error: " + data.message);
+                }
+            } catch (error) {
+                console.error("Error:", error);
+                alert("Failed to add note. Check console for details.");
+            }
+        }
+        async function getNotes() {
+            const response = await fetch("http://localhost:3000/notes");
+            if(!response.ok){
+                throw new Error("Failed to fetch notes");
+            }
+
+            const notes = await response.json();
+
+            const container = document.getElementById("notesContainer");
+
+            container.innerHTML = "";
+
+            notes.forEach((note, index) => {
+                container.innerHTML += `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+
+                                <h5 class="card-title">
+                                    ${note.title}
+                                </h5>
+
+                                <p class="card-text text-muted">
+                                    ${note.description}
+                                </p>
+
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="deleteNote(${index})">
+                                    Delete
+                                </button>
+
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        getNotes();
+
+        async function deleteNote(index){
+            try {
+                const response = await fetch(`http://localhost:3000/notes/${index}`, {
+                    method: "DELETE"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to delete note");
+                }
+
+                const data = await response.json();
+                await getNotes();
+            } catch (error) {
+                console.error("Error:", error);
+                alert("Failed to delete note. Check console for details.");
+            }
+        }
+    </script>
+        
+</body>
+
+</html>
